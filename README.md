@@ -1,17 +1,15 @@
 # CaisControle no Proxmox (LXC Debian)
 
-Instalador automatizado para criar um container Debian no Proxmox, configurar o CaisControle como serviço e habilitar atualizações diárias com backup e rollback.
+Guia e instalador para executar o CaisControle em um container Debian no Proxmox.
 
-## Instalação com um comando
+O assistente de criação permite escolher atualizações manuais ou automáticas. O padrão é manual. Para um container já instalado, consulte [proxmox/LEIA-ME.md](proxmox/LEIA-ME.md#operacao).
 
-No shell do nó Proxmox, como `root`, execute:
+## Instalação
+
+No shell do Proxmox, substitua `OWNER/REPO` pelo repositório:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/marcelolserafini/caiscontrole-proxmox/main/proxmox/instalar-proxmox.sh | bash -s -- marcelolserafini/caiscontrole-proxmox
+curl -fsSL https://raw.githubusercontent.com/OWNER/REPO/main/proxmox/instalar-proxmox.sh | bash -s -- OWNER/REPO
 ```
 
-O instalador baixa o pacote da última Release, verifica o SHA-256 e pergunta o ID, armazenamento, bridge e endereço de rede.
-
-## Guia completo
-
-Consulte [proxmox/LEIA-ME.md](proxmox/LEIA-ME.md) para os requisitos, operação, backups e atualizações.
+O repositório precisa ter uma Release com `CaisControle-Proxmox.zip` e `CaisControle-Proxmox.zip.sha256`.

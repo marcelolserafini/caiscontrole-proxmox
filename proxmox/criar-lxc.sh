@@ -50,6 +50,16 @@ if [[ -z "$ROOT_PASSWORD" && ! -s /root/.ssh/authorized_keys ]]; then
   erro 'Não há chave em /root/.ssh/authorized_keys. Informe uma senha temporária.'
 fi
 
+UPDATE_MODE=manual
+if [[ -n "$REPO" ]]; then
+  read -r -p 'Atualizações: [M]anual ou [A]utomática? (M): ' UPDATE_CHOICE
+  case "${UPDATE_CHOICE,,}" in
+    a|auto|automatica|automática) UPDATE_MODE=automatic ;;
+    ''|m|manual) UPDATE_MODE=manual ;;
+    *) erro 'Escolha M para manual ou A para automática.' ;;
+  esac
+fi
+
 TEMPLATE=$(pveam available --section system | awk '$2 ~ /^debian-13-standard_.*_amd64\.tar\.zst$/ {print $2}' | sort -V | tail -n 1)
 [[ -n "$TEMPLATE" ]] || erro 'Não encontrei um template Debian 13 amd64. Confira a conectividade do Proxmox e os templates disponíveis.'
 if ! pveam list "$TEMPLATE_STORAGE" | awk '{print $1}' | grep -Fxq "$TEMPLATE_STORAGE:vztmpl/$TEMPLATE"; then
@@ -83,7 +93,7 @@ pct exec "$CTID" -- apt-get update
 pct exec "$CTID" -- apt-get install -y --no-install-recommends ca-certificates unzip curl xz-utils
 pct push "$CTID" "$PACOTE" /root/CaisControle-Proxmox.zip
 pct exec "$CTID" -- sh -lc 'mkdir -p /opt/caiscontrole-stage && unzip -oq /root/CaisControle-Proxmox.zip -d /opt/caiscontrole-stage'
-pct exec "$CTID" -- sh -lc "bash /opt/caiscontrole-stage/instalar-no-container.sh /opt/caiscontrole-stage '$REPO'"
+pct exec "$CTID" -- sh -lc "bash /opt/caiscontrole-stage/instalar-no-container.sh /opt/caiscontrole-stage '$REPO' '$UPDATE_MODE'"
 pct exec "$CTID" -- rm -rf /opt/caiscontrole-stage /root/CaisControle-Proxmox.zip
 
 IP=$(pct exec "$CTID" -- sh -lc "hostname -I | awk '{print \$1}'" | tr -d '\r')

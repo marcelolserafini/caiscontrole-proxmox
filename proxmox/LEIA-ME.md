@@ -18,7 +18,7 @@ No shell do Proxmox, execute (substitua `OWNER/REPO`):
 curl -fsSL https://raw.githubusercontent.com/OWNER/REPO/main/proxmox/instalar-proxmox.sh | bash -s -- OWNER/REPO
 ```
 
-O bootstrap baixa os scripts e o ZIP da última Release, confere o SHA-256 e abre as perguntas de criação do LXC. Para selecionar outra branch, passe um segundo argumento depois do repositório.
+O bootstrap baixa os scripts e o ZIP da última Release, confere o SHA-256 e abre as perguntas de criação do LXC, incluindo a escolha entre atualização manual e automática (o padrão é manual). Para selecionar outra branch, passe um segundo argumento depois do repositório.
 
 ## Requisitos sugeridos
 
@@ -61,17 +61,19 @@ O bootstrap baixa os scripts e o ZIP da última Release, confere o SHA-256 e abr
 - Serviço: `systemctl status caiscontrole`
 - Logs: `journalctl -u caiscontrole -f`
 - Reinício: `systemctl restart caiscontrole`
-- Atualizador diário: `systemctl status caiscontrole-update.timer`; execução manual: `systemctl start caiscontrole-update.service`
+- Executar atualização agora: `systemctl start caiscontrole-update.service`
+- Escolher atualização manual: `systemctl disable --now caiscontrole-update.timer`
+- Escolher atualização automática: `systemctl enable --now caiscontrole-update.timer`
 - Logs das atualizações: `journalctl -u caiscontrole-update.service`
 - Dados persistentes: `/var/lib/caiscontrole` (SQLite, certificados locais, configurações e backups)
 - Porta principal: TCP `3010`. As portas internas `3012` e `3013` escutam somente em loopback no container.
 - Configure backup do container pelo Proxmox e mantenha também os backups SQLite do aplicativo. Um snapshot não substitui uma cópia externa.
 
-O timer consulta a última Release diariamente às 04:17 (horário do container, com até 20 minutos de atraso aleatório). Só troca para uma versão cujo número difere do instalado. Se houver viagem em embarque ou passeio, adia a atualização. Antes de trocar, para o serviço e cria um backup SQLite; depois valida `/healthz`. Se a validação falhar, restaura o link para a versão anterior e inicia o serviço antigo. O banco e os certificados ficam em `/var/lib/caiscontrole`, fora das versões de código.
+Ao criar o container, escolha manual ou automática. Manual é o padrão e deixa o timer desligado. Automática consulta a última Release diariamente às 04:17 (horário do container, com até 20 minutos de atraso aleatório). Os dois modos usam o mesmo atualizador: ele só troca para uma versão cujo número difere do instalado. Se houver viagem em embarque ou passeio, adia a atualização. Antes de trocar, para o serviço e cria um backup SQLite; depois valida `/healthz`. Se a validação falhar, restaura o link para a versão anterior e inicia o serviço antigo. O banco e os certificados ficam em `/var/lib/caiscontrole`, fora das versões de código.
 
 ## Atualização
 
-Para publicar uma versão nova, atualize `package.json`, gere a pasta de publicação e crie uma Release GitHub com `CaisControle-Proxmox.zip` e seu arquivo `.sha256`. Os containers verificam a Release seguinte automaticamente. Para instalar antes da próxima janela, execute `systemctl start caiscontrole-update.service`. Mantenha `/var/lib/caiscontrole` intacto. O instalador inicial recusa substituir um banco existente.
+Para publicar uma versão nova, atualize `package.json`, gere a pasta de publicação e crie uma Release GitHub com `CaisControle-Proxmox.zip` e seu arquivo `.sha256`. No modo manual, aplique quando quiser com `systemctl start caiscontrole-update.service`. No automático, o timer fará a verificação diária. Mantenha `/var/lib/caiscontrole` intacto. O instalador inicial recusa substituir um banco existente.
 
 ## Limites
 

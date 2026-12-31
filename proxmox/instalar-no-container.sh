@@ -7,7 +7,9 @@ ORIGEM=${1:-/opt/caiscontrole-stage}
 ORIGEM=$(readlink -f -- "$ORIGEM")
 [[ -f "$ORIGEM/app/package.json" && -f "$ORIGEM/app/package-lock.json" ]] || erro "Pacote inválido: $ORIGEM/app não contém package.json e package-lock.json."
 GITHUB_REPO=${2:-}
+UPDATE_MODE=${3:-manual}
 [[ -z "$GITHUB_REPO" || "$GITHUB_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || erro 'Repositório inválido; use OWNER/REPO.'
+[[ "$UPDATE_MODE" == manual || "$UPDATE_MODE" == automatic ]] || erro 'Modo inválido; use manual ou automatic.'
 
 APP_ROOT=/opt/caiscontrole
 VERSION=$(node -p "require('$ORIGEM/app/package.json').version")
@@ -133,7 +135,7 @@ chmod 0600 /root/caiscontrole-credenciais-iniciais.txt
 
 systemctl daemon-reload
 systemctl enable --now caiscontrole.service
-if [[ -n "$GITHUB_REPO" ]]; then systemctl enable --now caiscontrole-update.timer; fi
+if [[ -n "$GITHUB_REPO" && "$UPDATE_MODE" == automatic ]]; then systemctl enable --now caiscontrole-update.timer; fi
 for _ in $(seq 1 30); do
   if curl --insecure --fail --silent https://127.0.0.1:3010/healthz >/dev/null; then break; fi
   sleep 1
@@ -146,5 +148,9 @@ curl --insecure --fail --silent https://127.0.0.1:3010/healthz >/dev/null || {
 printf '\nCaisControle instalado e ativo.\n'
 printf 'Estado: systemctl status caiscontrole\n'
 printf 'Logs: journalctl -u caiscontrole -f\n'
-[[ -z "$GITHUB_REPO" ]] || printf 'Atualização automática: systemctl status caiscontrole-update.timer\nAtualização manual: systemctl start caiscontrole-update.service\n'
+if [[ -n "$GITHUB_REPO" ]]; then
+  printf 'Modo de atualização: %s\n' "$UPDATE_MODE"
+  printf 'Atualizar agora: systemctl start caiscontrole-update.service\n'
+  printf 'Trocar o modo: systemctl enable --now caiscontrole-update.timer (automática) ou systemctl disable --now caiscontrole-update.timer (manual)\n'
+fi
 printf 'Credenciais iniciais (root): /root/caiscontrole-credenciais-iniciais.txt\n'
