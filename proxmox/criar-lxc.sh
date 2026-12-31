@@ -12,7 +12,15 @@ PACOTE=${1:-}
 [[ -n "$PACOTE" && -f "$PACOTE" ]] || erro 'Uso: bash criar-lxc.sh /caminho/CaisControle-Proxmox.zip'
 PACOTE=$(readlink -f -- "$PACOTE")
 REPO=${2:-}
+BRANCH=${3:-main}
 [[ -z "$REPO" || "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || erro 'Repositório inválido; use OWNER/REPO.'
+[[ "$BRANCH" =~ ^[A-Za-z0-9._-]+$ ]] || erro 'Nome de branch inválido.'
+TMP_INSTALLER=$(mktemp /tmp/caiscontrole-in-container.XXXXXX)
+trap 'rm -f -- "$TMP_INSTALLER"' EXIT
+if [[ -n "$REPO" ]]; then
+  curl --fail --silent --show-error --location "https://raw.githubusercontent.com/$REPO/$BRANCH/proxmox/instalar-no-container.sh" -o "$TMP_INSTALLER" || erro 'Não foi possível baixar o instalador interno atualizado do GitHub.'
+  bash -n "$TMP_INSTALLER" || erro 'O instalador interno baixado contém erro de sintaxe.'
+fi
 
 read -r -p 'ID do container [215]: ' CTID
 CTID=${CTID:-215}
@@ -93,6 +101,7 @@ pct exec "$CTID" -- apt-get update
 pct exec "$CTID" -- apt-get install -y --no-install-recommends ca-certificates unzip curl xz-utils
 pct push "$CTID" "$PACOTE" /root/CaisControle-Proxmox.zip
 pct exec "$CTID" -- sh -lc 'mkdir -p /opt/caiscontrole-stage && unzip -oq /root/CaisControle-Proxmox.zip -d /opt/caiscontrole-stage'
+if [[ -n "$REPO" ]]; then pct push "$CTID" "$TMP_INSTALLER" /opt/caiscontrole-stage/instalar-no-container.sh; fi
 pct exec "$CTID" -- sh -lc "bash /opt/caiscontrole-stage/instalar-no-container.sh /opt/caiscontrole-stage '$REPO' '$UPDATE_MODE'"
 pct exec "$CTID" -- rm -rf /opt/caiscontrole-stage /root/CaisControle-Proxmox.zip
 

@@ -23,4 +23,4 @@ curl --fail --silent --show-error --location "$BASE_RAW/criar-lxc.sh" -o "$TMP/c
 grep -Eq '^[a-fA-F0-9]{64}  CaisControle-Proxmox\.zip$' "$TMP/CaisControle-Proxmox.zip.sha256" || erro 'Manifesto SHA-256 da release inválido.'
 (cd "$TMP" && sha256sum --check --status CaisControle-Proxmox.zip.sha256) || erro 'O pacote baixado não passou na verificação SHA-256.'
 chmod 0700 "$TMP/criar-lxc.sh"
-bash "$TMP/criar-lxc.sh" "$TMP/CaisControle-Proxmox.zip" "$REPO"
+bash "$TMP/criar-lxc.sh" "$TMP/CaisControle-Proxmox.zip" "$REPO" "$BRANCH"
